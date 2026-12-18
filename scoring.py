@@ -13,6 +13,8 @@ import logging
 from pathlib import Path
 from sklearn import metrics
 
+from preprocessing import clean_dataset, split_features_target
+
 # Configure logging
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s - %(levelname)s - %(message)s')
