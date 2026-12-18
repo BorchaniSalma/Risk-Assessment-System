@@ -48,8 +48,8 @@ def train_model(model_output_path=default_model_path,
     # Define logistic regression model with appropriate parameters
     logit = LogisticRegression(
         C=1.0, class_weight=None, dual=False, fit_intercept=True,
-        intercept_scaling=1, l1_ratio=None, max_iter=100,
-        n_jobs=None, penalty='l2', random_state=0, solver='liblinear',
+        intercept_scaling=1, max_iter=100,
+        n_jobs=None, random_state=0, solver='liblinear',
         tol=0.0001, verbose=0, warm_start=False
     )
 
