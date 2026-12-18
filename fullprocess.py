@@ -1,81 +1,104 @@
 """
 Risk Assessment System
 
+Full monitoring loop, meant to run on a schedule (see cronjob.txt):
+
+1. Look for CSV files in input_folder_path that the deployed model has not
+   seen yet. Stop if there are none.
+2. Ingest all source data.
+3. Score the deployed model on the new data. If the score is not lower than
+   the deployed score, there is no drift: stop.
+4. Otherwise retrain, score and re-deploy the model, then run diagnostics,
+   reporting and the API calls.
+
 Author : Salma Borchani
 
 Date : 18th July 2024
 """
+import json
+import logging
+import subprocess
+import sys
+from pathlib import Path
 
 from ingestion import merge_multiple_dataframe
 from training import train_model
 from scoring import score_model
 from deployment import store_model_into_pickle
-from diagnostics import model_predictions, dataframe_summary, \
-    missing_percentage, execution_time, outdated_packages_list
-import json
-import os
-import pandas as pd
 from reporting import confusion
+
+logging.basicConfig(level=logging.INFO,
+                    format='%(asctime)s - %(levelname)s - %(message)s')
+
 with open('config.json', 'r') as f:
     config = json.load(f)
 
-dataset_csv_path = os.path.join(config['output_folder_path'])
-model_path = os.path.join(config['output_model_path'])
-prod_deployment_path = os.path.join(config['prod_deployment_path'])
-input_folder_path = os.path.join(config['input_folder_path'])
-test_data_path = os.path.join(config['test_data_path'])
+input_folder_path = Path(config['input_folder_path'])
+dataset_csv_path = Path(config['output_folder_path'])
+prod_deployment_path = Path(config['prod_deployment_path'])
 
 
-# Check and read new data
-# first, read ingestedfiles.txt
-with open(os.path.join(os.getcwd(),
-                       prod_deployment_path, 'ingestedfiles.txt'), 'r')\
-        as ingested_data_file:
-    data = (ingested_data_file.read())
+def find_new_files(input_folder, ingested_files_record):
+    """
+    List the CSV files in input_folder that are not in the ingested record.
 
-# second, determine whether the source data folder has files that aren't
-#  listed in ingestedfiles.txt
-new_data = False
-for filename in os.listdir(input_folder_path):
-    # Deciding whether to proceed, part 1
-    # if you found new data, you should proceed.
-    if input_folder_path + "/" + filename not in data:
-        new_data = True
-# otherwise, do end the process here
-if not new_data:
-    print("New data was not ingested, add more to continue")
-    exit(0)
+    Args:
+        input_folder (Path): Folder where new data files arrive.
+        ingested_files_record (Path): 'ingestedfiles.txt' of the deployed
+            model, one file name per line.
 
-if data:
+    Returns:
+        list: Sorted names of the new CSV files.
+    """
+    input_folder = Path(input_folder)
+    if not input_folder.is_dir():
+        return []
+    record = Path(ingested_files_record)
+    already_ingested = set(record.read_text().split()) if record.exists() \
+        else set()
+    return sorted(p.name for p in input_folder.glob('*.csv')
+                  if p.name not in already_ingested)
+
+
+def drift_detected(deployed_score, new_score):
+    """Return True if the deployed model scores worse on the new data."""
+    return new_score < deployed_score
+
+
+def main():
+    """Run one iteration of the monitoring loop."""
+    new_files = find_new_files(input_folder_path,
+                               prod_deployment_path / 'ingestedfiles.txt')
+    if not new_files:
+        logging.info(f"No new data in {input_folder_path}: nothing to do.")
+        return
+    logging.info(f"New data found: {new_files}")
+
     merge_multiple_dataframe()
-    # Checking for model drift
-    testdata = pd.read_csv(os.path.join(
-        os.getcwd(), test_data_path, "testdata.csv"))
+
+    # Model drift: score the deployed model on the newly ingested data
+    deployed_score = float(
+        (prod_deployment_path / 'latestscore.txt').read_text())
+    new_score = score_model(model_dir=prod_deployment_path,
+                            data_file=dataset_csv_path / 'finaldata.csv',
+                            score_dir=None)
+    logging.info(f"Deployed F1: {deployed_score:.4f}, "
+                 f"F1 on new data: {new_score:.4f}")
+    if not drift_detected(deployed_score, new_score):
+        logging.info("No model drift: keeping the deployed model.")
+        return
+
+    logging.info("Model drift detected: retraining and re-deploying.")
+    train_model()
     score_model()
+    store_model_into_pickle()
 
-    with open(os.path.join(prod_deployment_path, "latestscore.txt"), "r") \
-            as file:
-        f1_old = float(file.read())
-
-    with open(os.path.join(model_path, "latestscore.txt"), "r") as file:
-        f1_new = float(file.read())
-    # check whether the score from the deployed model is different from the
-    # score from the model that uses the newest ingested data
-    if f1_old <= f1_new:
-        print("No drift detected.")
-        exit(0)
-    else:
-        print("Drift detected therefore retraining model")
-        new_model = train_model()
-        # Re-deployment
-        # if you found evidence for model drift, re-run the deployment.py
-        store_model_into_pickle()
-        # Diagnostics and reporting
-        # run diagnostics.py and reporting.py for the re-deployed model
-        model_predictions()
-        execution_time()
-        dataframe_summary()
-        missing_percentage()
-        outdated_packages_list()
+    # Diagnostics and reporting for the re-deployed model
+    subprocess.run([sys.executable, 'diagnostics.py'], check=False)
     confusion()
-    os.system("python apicalls.py")
+    # Requires the API to be running (python app.py)
+    subprocess.run([sys.executable, 'apicalls.py'], check=False)
+
+
+if __name__ == '__main__':
+    main()
