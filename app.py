@@ -12,6 +12,7 @@ import logging
 from flask import Flask, jsonify, request
 from pathlib import Path
 from diagnostics import model_predictions, dataframe_summary, missing_percentage, execution_time, outdated_packages_list
+from preprocessing import clean_dataset, split_features_target
 
 # Configure logging
 logging.basicConfig(level=logging.INFO,
@@ -37,8 +38,8 @@ test_data_path = Path(config['test_data_path'])
 def predict():
     try:
         file_name = request.get_json()['file_name']
-        testdata = pd.read_csv(file_name)
-        X_df = testdata.drop(['corporation', 'exited'], axis=1)
+        testdata = clean_dataset(pd.read_csv(file_name))
+        X_df, _ = split_features_target(testdata)
         predictions = model_predictions(X_df)
         return jsonify(predictions.tolist())
     except Exception as e:
@@ -98,4 +99,4 @@ def name():
 
 
 if __name__ == "__main__":
-    app.run(host='localhost', port=5000, debug=True, threaded=True)
+    app.run(host='localhost', port=5000, threaded=True)
