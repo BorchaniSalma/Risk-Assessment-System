@@ -6,7 +6,6 @@ Author : Salma Borchani
 Date : 18th July 2024
 """
 import pandas as pd
-import os
 import json
 import logging
 from flask import Flask, jsonify, request
