@@ -28,32 +28,18 @@ model_path = Path(config['prod_deployment_path'])
 
 def clean_test_dataset(df_list):
     """
-    Concatenate a list of DataFrames, remove duplicate rows, and convert strings to numbers.
+    Concatenate DataFrames, remove duplicate rows and encode string columns.
 
-    This function takes a list of pandas DataFrames, concatenates them
-    into a single DataFrame, removes any duplicate rows, and converts
-    string values to numerical values using dictionaries.
+    Uses the same encoding as ingestion (see preprocessing.py), so test data
+    and training data get identical category codes.
 
     Args:
-        df_list (list): A list of pandas DataFrames to be concatenated and cleaned.
+        df_list (list or pd.DataFrame): One DataFrame or a list of them.
 
     Returns:
-        pd.DataFrame: A concatenated DataFrame with duplicate rows removed
-                      and strings converted to numerical values.
+        pd.DataFrame: The cleaned, encoded data.
     """
-    # Ensure df_list is a list
-    if isinstance(df_list, pd.DataFrame):
-        df_list = [df_list]
-
-    result = pd.concat(df_list, ignore_index=True).drop_duplicates()
-
-    # Convert strings to numbers
-    for column in result.select_dtypes(include=['object']).columns:
-        unique_values = result[column].unique()
-        value_to_number = {val: num for num, val in enumerate(unique_values)}
-        result[column] = result[column].map(value_to_number)
-
-    return result
+    return clean_dataset(df_list)
 
 
 def score_model(dropped_columns=None):
