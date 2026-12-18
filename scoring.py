@@ -42,48 +42,43 @@ def clean_test_dataset(df_list):
     return clean_dataset(df_list)
 
 
-def score_model(dropped_columns=None):
+def score_model(model_dir=model_path,
+                data_file=test_data_path / 'testdata.csv',
+                score_dir=model_path):
     """
-    Calculate the F1 score of a trained model on test data and write the result to a file.
+    Calculate the F1 score of a trained model on a dataset.
 
-    This function loads the test data, a trained model, and calculates the F1 score
-    for the model's predictions relative to the test data. It then writes the F1 score
-    to the 'latestscore.txt' file in the model's output directory.
+    Loads 'bettertrainedmodel.pkl' from model_dir, scores it on data_file and,
+    if score_dir is given, writes the F1 score to 'latestscore.txt' there.
+
+    Args:
+        model_dir (Path): Folder containing the model to score.
+        data_file (Path): CSV file with features and the 'Exited' target.
+        score_dir (Path, optional): Where to write 'latestscore.txt'.
+            Pass None to only return the score.
 
     Returns:
-        None
+        float: The F1 score.
     """
-    # Load the test data
-    test_data = pd.read_csv(test_data_path / 'testdata.csv')
-    test_data = clean_test_dataset(test_data)
-
-    if dropped_columns is None:
-        dropped_columns = ['RowNumber', 'CustomerId', 'Surname', 'Exited']
-
-    # Ensure target column 'Exited' is present
-    if 'Exited' not in test_data.columns:
-        raise ValueError("Target column 'Exited' not found in the test data")
+    data = clean_test_dataset(pd.read_csv(data_file))
+    X, y = split_features_target(data)
+    if y is None:
+        raise ValueError(f"Target column 'Exited' not found in {data_file}")
 
     # Load the trained model
-    with open(model_path / 'bettertrainedmodel.pkl', 'rb') as file:
+    with open(Path(model_dir) / 'bettertrainedmodel.pkl', 'rb') as file:
         model = pickle.load(file)
 
-    # Define features and target variable
-    X = test_data.drop(columns=dropped_columns)
-    y = test_data['Exited']
-
-    # Make predictions
-    predictions = model.predict(X)
-
-    # Calculate F1 score
-    f1_score = metrics.f1_score(y, predictions)
+    f1_score = metrics.f1_score(y, model.predict(X))
     logging.info(f"Calculated F1 score: {f1_score}")
 
-    # Write the F1 score to a file
-    score_file_path = model_path / 'latestscore.txt'
-    with open(score_file_path, 'w') as score_file:
-        score_file.write(str(f1_score))
-    logging.info(f"F1 score written to {score_file_path}")
+    if score_dir is not None:
+        score_file_path = Path(score_dir) / 'latestscore.txt'
+        with open(score_file_path, 'w') as score_file:
+            score_file.write(str(f1_score))
+        logging.info(f"F1 score written to {score_file_path}")
+
+    return f1_score
 
 
 if __name__ == '__main__':

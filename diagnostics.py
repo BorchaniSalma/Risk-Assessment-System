@@ -1,10 +1,12 @@
 import subprocess
+import sys
 import timeit
 import os
 import json
 import pickle
 import pandas as pd
 from scoring import clean_test_dataset
+from preprocessing import split_features_target
 
 # Load config.json and get environment variables
 with open('config.json', 'r') as f:
@@ -20,8 +22,8 @@ def model_predictions(X_dataframe):
     Get model predictions for the given input data.
 
     Args:
-        X_dataframe (pd.DataFrame): Input data frame with columns
-        'lastmonth_activity','lastyear_activity', and 'number_of_employees'.
+        X_dataframe (pd.DataFrame): Cleaned model features (see
+        preprocessing.split_features_target).
 
     Returns:
         list: List containing model predictions.
@@ -78,10 +80,10 @@ def execution_time():
     """
     time_dict = {}
     starttime_ingestion = timeit.default_timer()
-    _ = subprocess.run(['python', 'ingestion.py'], capture_output=True)
+    _ = subprocess.run([sys.executable, 'ingestion.py'], capture_output=True)
     timing_ingestion = timeit.default_timer() - starttime_ingestion
     starttime_training = timeit.default_timer()
-    _ = subprocess.run(['python', 'training.py'], capture_output=True)
+    _ = subprocess.run([sys.executable, 'training.py'], capture_output=True)
     timing_training = timeit.default_timer() - starttime_training
     time_dict = {'ingestion_time': timing_ingestion,
                  'training_time': timing_training}
@@ -116,7 +118,8 @@ def outdated_packages_list():
     Returns:
         list: List of outdated package information.
     """
-    pip_outdated = execute_command(["pip", "list", "--outdated"])
+    pip_outdated = execute_command(
+        [sys.executable, "-m", "pip", "list", "--outdated"])
 
     with open("requirements.txt", 'rb') as f:
         lines = [x.decode('utf8').strip() for x in f.readlines()]
@@ -133,9 +136,7 @@ def outdated_packages_list():
 
 if __name__ == '__main__':
     testdata = pd.read_csv(test_data_path + '/' + 'testdata.csv')
-    X_df = testdata.drop(
-        ['RowNumber', 'CustomerId', 'Surname', 'Exited'], axis=1)
-    X_df = clean_test_dataset(X_df)
+    X_df, _ = split_features_target(clean_test_dataset(testdata))
     print(model_predictions(X_df))
     print(dataframe_summary())
     print(missing_percentage())

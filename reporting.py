@@ -25,11 +25,16 @@ with open('config.json', 'r') as f:
 dataset_csv_path = Path(config['output_folder_path'])
 test_data_path = Path(config['test_data_path'])
 model_path = Path(config['output_model_path'])
+prod_deployment_path = Path(config['prod_deployment_path'])
 
 
-def confusion():
+def confusion(model_dir=prod_deployment_path, output_dir=model_path):
     """
     Calculate a confusion matrix using the test data and the deployed model, then save the confusion matrix as an image.
+
+    Args:
+        model_dir (Path): Folder of the model to evaluate (the deployed one).
+        output_dir (Path): Folder where 'confusionmatrix.png' is written.
 
     Returns:
         None
@@ -41,7 +46,7 @@ def confusion():
         logging.info("Test data loaded successfully.")
 
         # Load the trained model
-        with open(model_path / 'bettertrainedmodel.pkl', 'rb') as file:
+        with open(Path(model_dir) / 'bettertrainedmodel.pkl', 'rb') as file:
             model = pickle.load(file)
         logging.info("Trained model loaded successfully.")
 
@@ -65,7 +70,7 @@ def confusion():
         plt.title('Confusion Matrix')
 
         # Save the plot
-        output_path = model_path / 'confusionmatrix.png'
+        output_path = Path(output_dir) / 'confusionmatrix.png'
         plt.savefig(output_path)
         logging.info(f"Confusion matrix saved to {output_path}")
 

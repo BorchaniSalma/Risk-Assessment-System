@@ -20,6 +20,7 @@ with open('config.json', 'r') as f:
 
 test_data_path = Path(config['test_data_path'])
 model_path = Path(config['output_model_path'])
+apireturns = config['apireturns']
 
 # Define the API endpoints
 prediction_endpoint = "http://127.0.0.1:5000/prediction"
@@ -61,7 +62,7 @@ combined_responses = {
 }
 
 # Write the combined responses to a file
-output_file_path = model_path / 'apireturns3.txt'
+output_file_path = model_path / apireturns
 with open(output_file_path, 'w') as score_file:
     json.dump(combined_responses, score_file)
 

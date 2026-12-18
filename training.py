@@ -14,6 +14,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score
 
+from preprocessing import split_features_target
+
 # Configure logging
 logging.basicConfig(level=logging.INFO,
                     format='%(asctime)s - %(levelname)s - %(message)s')
@@ -26,7 +28,8 @@ dataset_csv_path = Path(config['output_folder_path'])
 default_model_path = Path(config['output_model_path'])
 
 
-def train_model(model_output_path=default_model_path, dropped_columns=None):
+def train_model(model_output_path=default_model_path,
+                data_file=dataset_csv_path / 'finaldata.csv'):
     """
     Train a logistic regression model and save it to a file.
 
@@ -35,15 +38,13 @@ def train_model(model_output_path=default_model_path, dropped_columns=None):
     evaluates the model, and saves the trained model to the specified file path.
 
     Args:
-        model_output_path (Path, optional): The path where the trained model will be saved.
-        dropped_columns (list, optional): List of columns to drop from the dataset.
+        model_output_path (Path, optional): Folder where the trained model
+            will be saved.
+        data_file (Path, optional): Cleaned training data.
 
     Returns:
-        None
+        Path: Path of the saved model.
     """
-    if dropped_columns is None:
-        dropped_columns = ['RowNumber', 'CustomerId', 'Surname', 'Exited']
-
     # Define logistic regression model with appropriate parameters
     logit = LogisticRegression(
         C=1.0, class_weight=None, dual=False, fit_intercept=True,
@@ -53,10 +54,8 @@ def train_model(model_output_path=default_model_path, dropped_columns=None):
     )
 
     # Load the training data
-    training_data_path = dataset_csv_path / 'finaldata.csv'
-    training_data = pd.read_csv(training_data_path)
-    X = training_data.drop(columns=dropped_columns)
-    y = training_data['Exited']
+    training_data = pd.read_csv(data_file)
+    X, y = split_features_target(training_data)
     logging.info("Starting training process.")
 
     # Split the data into training and test sets
@@ -83,11 +82,12 @@ def train_model(model_output_path=default_model_path, dropped_columns=None):
     logging.info(f"Recall: {recall_score(y_test, y_pred_test)}")
 
     # Save the trained model to a file
-    model_output_path = model_output_path / 'bettertrainedmodel.pkl'
-    with open(model_output_path, 'wb') as model_file:
+    model_file_path = Path(model_output_path) / 'bettertrainedmodel.pkl'
+    with open(model_file_path, 'wb') as model_file:
         pickle.dump(model, model_file)
 
-    logging.info(f"Model saved to {model_output_path}")
+    logging.info(f"Model saved to {model_file_path}")
+    return model_file_path
 
 
 if __name__ == '__main__':

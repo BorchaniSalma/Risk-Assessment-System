@@ -26,6 +26,7 @@ with open('config.json', 'r') as f:
 
 dataset_csv_path = Path(config['output_folder_path'])
 model_path = Path(config['output_model_path'])
+prod_deployment_path = Path(config['prod_deployment_path'])
 apireturns = config['apireturns']
 test_data_path = Path(config['test_data_path'])
 
@@ -50,7 +51,8 @@ def predict():
 @app.route("/scoring", methods=['GET', 'OPTIONS'])
 def scores():
     try:
-        with open(model_path / 'latestscore.txt', 'r') as score_file:
+        # Score of the deployed model
+        with open(prod_deployment_path / 'latestscore.txt', 'r') as score_file:
             score = float(score_file.read())
             return jsonify({'score': score})
     except Exception as e:
