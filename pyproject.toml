@@ -1,0 +1,44 @@
+[project]
+name = "risk-assessment-system"
+version = "1.0.0"
+description = "Model scoring, monitoring and automatic re-deployment for client attrition risk"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "Flask==3.1.3",
+    "gunicorn==27.0.1",
+    "matplotlib==3.11.2",
+    "numpy==2.4.6",
+    "pandas==3.1.2",
+    "requests==2.34.2",
+    "scikit-learn==1.9.1",
+    "seaborn==0.13.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==6.0.0",
+    "ruff==0.17.8",
+    "pre-commit==4.7.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*"]
+relative_files = true
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*.md", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
