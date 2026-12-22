@@ -3,6 +3,10 @@
 **An automated monitoring loop for a deployed ML model.** It ingests new data, checks whether the production model has drifted, and if so retrains, re-scores and re-deploys it. It then runs diagnostics (latency, data integrity, dependency staleness) and serves everything through a Flask API. A cron job runs the whole loop.
 
 [![CI](https://github.com/BorchaniSalma/Risk-Assessment-System/actions/workflows/ci.yml/badge.svg)](https://github.com/BorchaniSalma/Risk-Assessment-System/actions/workflows/ci.yml)
+[![Secret scan](https://github.com/BorchaniSalma/Risk-Assessment-System/actions/workflows/gitleaks.yml/badge.svg)](https://github.com/BorchaniSalma/Risk-Assessment-System/actions/workflows/gitleaks.yml)
+[![codecov](https://codecov.io/gh/BorchaniSalma/Risk-Assessment-System/branch/master/graph/badge.svg)](https://codecov.io/gh/BorchaniSalma/Risk-Assessment-System)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 
@@ -60,7 +64,8 @@ The folders are set in [`config.json`](config.json).
   - outdated dependencies.
 - **Flask API** for predictions, the deployed score, summary statistics and diagnostics.
 - **Scheduling** with cron ([`cronjob.txt`](cronjob.txt)).
-- **Tests and CI:** a pytest suite and a GitHub Actions workflow running flake8 and pytest.
+- **Tests and CI:** a pytest suite with coverage (uploaded to Codecov) and a GitHub Actions workflow running ruff and pytest. gitleaks scans every push for secrets, and Dependabot keeps `uv.lock` and the actions up to date.
+- **Developer setup:** dependencies locked with uv, pre-commit hooks (ruff, uv-lock, gitleaks) and a dev container.
 
 ## Tech stack
 
@@ -70,7 +75,7 @@ The folders are set in [`config.json`](config.json).
 | API | Flask, gunicorn |
 | Reporting | matplotlib, seaborn |
 | Scheduling | cron |
-| Quality | pytest, flake8, GitHub Actions |
+| Quality | uv, ruff, pre-commit, pytest + coverage, Codecov, gitleaks, Dependabot, GitHub Actions |
 
 ## Results
 
@@ -88,10 +93,13 @@ The committed model and score predate the encoding fix, so their numbers are not
 ```bash
 git clone https://github.com/BorchaniSalma/Risk-Assessment-System.git
 cd Risk-Assessment-System
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-pytest -q
+uv sync                          # creates .venv from uv.lock (installs Python 3.12 if needed)
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pre-commit install               # ruff, uv-lock and gitleaks before each commit
+pytest -q --cov
 ```
+
+No uv? `pip install -r requirements.txt pytest` also works: `requirements.txt` is exported from `uv.lock`. You can also open the folder in VS Code and choose **Reopen in Container**.
 
 ### 2. Train and deploy a first model
 
@@ -152,6 +160,7 @@ curl localhost:5000/scoring
 ```
 .
 ├── config.json              Folder settings
+├── pyproject.toml, uv.lock  Dependencies (uv), pytest, coverage and ruff settings
 ├── preprocessing.py         Shared cleaning, encoding and feature selection
 ├── ingestion.py             Merge new CSV files
 ├── training.py              Train the logistic regression
