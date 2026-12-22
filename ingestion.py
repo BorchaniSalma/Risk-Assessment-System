@@ -1,32 +1,32 @@
-'''
+"""
 Risk Assessment System
 
 Author : Salma Borchani
 
 Date : 15th July 2024
-'''
-from pathlib import Path
-import pandas as pd
+"""
+
 import json
 import logging
 from glob import glob
+from pathlib import Path
+
+import pandas as pd
 
 from preprocessing import clean_dataset
 
 # Configure logging
-logging.basicConfig(level=logging.INFO,
-                    format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 # Load config.json and get input and output paths
-with open('config.json', 'r') as f:
+with open("config.json") as f:
     config = json.load(f)
 
-INPUT_FOLDER_PATH = Path(config['input_folder_path'])
-OUTPUT_FOLDER_PATH = Path(config['output_folder_path'])
+INPUT_FOLDER_PATH = Path(config["input_folder_path"])
+OUTPUT_FOLDER_PATH = Path(config["output_folder_path"])
 
 
-def merge_multiple_dataframe(input_folder=INPUT_FOLDER_PATH,
-                             output_folder=OUTPUT_FOLDER_PATH):
+def merge_multiple_dataframe(input_folder=INPUT_FOLDER_PATH, output_folder=OUTPUT_FOLDER_PATH):
     """
     Merge multiple CSV files into a single CSV file and record ingested files.
 
@@ -49,10 +49,10 @@ def merge_multiple_dataframe(input_folder=INPUT_FOLDER_PATH,
     output_folder.mkdir(parents=True, exist_ok=True)
 
     df_list = []  # Create an empty list to store DataFrames
-    ingested_files = []   # List to store the names of ingested files
+    ingested_files = []  # List to store the names of ingested files
 
     # Sorted so that the merged file is the same on every platform
-    csv_files = sorted(glob(str(input_folder / '*.csv')))
+    csv_files = sorted(glob(str(input_folder / "*.csv")))
 
     for each_filename in csv_files:
         try:
@@ -68,7 +68,7 @@ def merge_multiple_dataframe(input_folder=INPUT_FOLDER_PATH,
         except Exception as e:
             logging.error(f"Error reading {each_filename}: {e}")
 
-    output_csv_file = output_folder / 'finaldata.csv'
+    output_csv_file = output_folder / "finaldata.csv"
     if df_list:
         result = clean_dataset(df_list)
         result.to_csv(output_csv_file, index=False)
@@ -77,14 +77,14 @@ def merge_multiple_dataframe(input_folder=INPUT_FOLDER_PATH,
         logging.warning("No valid data found in the input files.")
 
     # Save the list of ingested files
-    ingested_files_log = output_folder / 'ingestedfiles.txt'
-    with ingested_files_log.open('w') as file:
+    ingested_files_log = output_folder / "ingestedfiles.txt"
+    with ingested_files_log.open("w") as file:
         for ingested_file in ingested_files:
-            file.write(ingested_file + '\n')
+            file.write(ingested_file + "\n")
     logging.info(f"Ingested files list saved to {ingested_files_log}")
 
     return ingested_files
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     merge_multiple_dataframe()

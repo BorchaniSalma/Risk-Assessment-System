@@ -1,4 +1,3 @@
-
 """
 Risk Assessment System
 
@@ -8,22 +7,21 @@ Date : 15th July 2024
 """
 
 import json
-import shutil
 import logging
+import shutil
 from pathlib import Path
 
 # Configure logging
-logging.basicConfig(level=logging.INFO,
-                    format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 # Load config.json and get path variables
-with open('config.json', 'r') as f:
+with open("config.json") as f:
     config = json.load(f)
 
-dataset_csv_path = Path(config['output_folder_path'])
-prod_deployment_path = Path(config['prod_deployment_path'])
-output_folder_path = Path(config['output_folder_path'])
-model_path = Path(config['output_model_path'])
+dataset_csv_path = Path(config["output_folder_path"])
+prod_deployment_path = Path(config["prod_deployment_path"])
+output_folder_path = Path(config["output_folder_path"])
+model_path = Path(config["output_model_path"])
 
 
 def store_model_into_pickle():
@@ -39,9 +37,9 @@ def store_model_into_pickle():
         None
     """
     files_to_copy = {
-        'ingestedfiles.txt': output_folder_path / 'ingestedfiles.txt',
-        'bettertrainedmodel.pkl': model_path / 'bettertrainedmodel.pkl',
-        'latestscore.txt': model_path / 'latestscore.txt'
+        "ingestedfiles.txt": output_folder_path / "ingestedfiles.txt",
+        "bettertrainedmodel.pkl": model_path / "bettertrainedmodel.pkl",
+        "latestscore.txt": model_path / "latestscore.txt",
     }
 
     for filename, filepath in files_to_copy.items():
@@ -55,5 +53,5 @@ def store_model_into_pickle():
             logging.error(f"Error copying {filename} to {destination}: {e}")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     store_model_into_pickle()

@@ -15,27 +15,27 @@ Author : Salma Borchani
 
 Date : 18th July 2024
 """
+
 import json
 import logging
 import subprocess
 import sys
 from pathlib import Path
 
-from ingestion import merge_multiple_dataframe
-from training import train_model
-from scoring import score_model
 from deployment import store_model_into_pickle
+from ingestion import merge_multiple_dataframe
 from reporting import confusion
+from scoring import score_model
+from training import train_model
 
-logging.basicConfig(level=logging.INFO,
-                    format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
-with open('config.json', 'r') as f:
+with open("config.json") as f:
     config = json.load(f)
 
-input_folder_path = Path(config['input_folder_path'])
-dataset_csv_path = Path(config['output_folder_path'])
-prod_deployment_path = Path(config['prod_deployment_path'])
+input_folder_path = Path(config["input_folder_path"])
+dataset_csv_path = Path(config["output_folder_path"])
+prod_deployment_path = Path(config["prod_deployment_path"])
 
 
 def find_new_files(input_folder, ingested_files_record):
@@ -54,10 +54,8 @@ def find_new_files(input_folder, ingested_files_record):
     if not input_folder.is_dir():
         return []
     record = Path(ingested_files_record)
-    already_ingested = set(record.read_text().split()) if record.exists() \
-        else set()
-    return sorted(p.name for p in input_folder.glob('*.csv')
-                  if p.name not in already_ingested)
+    already_ingested = set(record.read_text().split()) if record.exists() else set()
+    return sorted(p.name for p in input_folder.glob("*.csv") if p.name not in already_ingested)
 
 
 def drift_detected(deployed_score, new_score):
@@ -67,8 +65,7 @@ def drift_detected(deployed_score, new_score):
 
 def main():
     """Run one iteration of the monitoring loop."""
-    new_files = find_new_files(input_folder_path,
-                               prod_deployment_path / 'ingestedfiles.txt')
+    new_files = find_new_files(input_folder_path, prod_deployment_path / "ingestedfiles.txt")
     if not new_files:
         logging.info(f"No new data in {input_folder_path}: nothing to do.")
         return
@@ -77,13 +74,11 @@ def main():
     merge_multiple_dataframe()
 
     # Model drift: score the deployed model on the newly ingested data
-    deployed_score = float(
-        (prod_deployment_path / 'latestscore.txt').read_text())
-    new_score = score_model(model_dir=prod_deployment_path,
-                            data_file=dataset_csv_path / 'finaldata.csv',
-                            score_dir=None)
-    logging.info(f"Deployed F1: {deployed_score:.4f}, "
-                 f"F1 on new data: {new_score:.4f}")
+    deployed_score = float((prod_deployment_path / "latestscore.txt").read_text())
+    new_score = score_model(
+        model_dir=prod_deployment_path, data_file=dataset_csv_path / "finaldata.csv", score_dir=None
+    )
+    logging.info(f"Deployed F1: {deployed_score:.4f}, F1 on new data: {new_score:.4f}")
     if not drift_detected(deployed_score, new_score):
         logging.info("No model drift: keeping the deployed model.")
         return
@@ -94,11 +89,11 @@ def main():
     store_model_into_pickle()
 
     # Diagnostics and reporting for the re-deployed model
-    subprocess.run([sys.executable, 'diagnostics.py'], check=False)
+    subprocess.run([sys.executable, "diagnostics.py"], check=False)
     confusion()
     # Requires the API to be running (python app.py)
-    subprocess.run([sys.executable, 'apicalls.py'], check=False)
+    subprocess.run([sys.executable, "apicalls.py"], check=False)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

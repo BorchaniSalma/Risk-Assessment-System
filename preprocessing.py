@@ -6,16 +6,17 @@ and the API so that every step sees the same features.
 
 Author : Salma Borchani
 """
+
 import pandas as pd
 
-TARGET_COLUMN = 'Exited'
-DROPPED_COLUMNS = ['RowNumber', 'CustomerId', 'Surname', TARGET_COLUMN]
+TARGET_COLUMN = "Exited"
+DROPPED_COLUMNS = ["RowNumber", "CustomerId", "Surname", TARGET_COLUMN]
 
 # Fixed category order for the known categorical features. Encoding by order
 # of appearance would give a category a different code in each file.
 CATEGORY_ORDER = {
-    'Geography': ['France', 'Germany', 'Spain'],
-    'Gender': ['Female', 'Male'],
+    "Geography": ["France", "Germany", "Spain"],
+    "Gender": ["Female", "Male"],
 }
 
 
@@ -33,9 +34,8 @@ def encode_categoricals(df):
         pd.DataFrame: A copy of the data with string columns encoded.
     """
     result = df.copy()
-    for column in result.select_dtypes(exclude=['number', 'bool']).columns:
-        categories = CATEGORY_ORDER.get(
-            column, sorted(result[column].dropna().unique()))
+    for column in result.select_dtypes(exclude=["number", "bool"]).columns:
+        categories = CATEGORY_ORDER.get(column, sorted(result[column].dropna().unique()))
         mapping = {value: code for code, value in enumerate(categories)}
         result[column] = result[column].map(mapping).fillna(-1).astype(int)
     return result

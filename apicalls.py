@@ -5,22 +5,23 @@ Author : Salma Borchani
 
 Date : 18th July 2024
 """
-import requests
+
 import json
 import logging
 from pathlib import Path
 
+import requests
+
 # Configure logging
-logging.basicConfig(level=logging.INFO,
-                    format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
 # Load config.json and get path variables
-with open('config.json', 'r') as f:
+with open("config.json") as f:
     config = json.load(f)
 
-test_data_path = Path(config['test_data_path'])
-model_path = Path(config['output_model_path'])
-apireturns = config['apireturns']
+test_data_path = Path(config["test_data_path"])
+model_path = Path(config["output_model_path"])
+apireturns = config["apireturns"]
 
 # Define the API endpoints
 prediction_endpoint = "http://127.0.0.1:5000/prediction"
@@ -31,9 +32,9 @@ diagnostics_endpoint = "http://127.0.0.1:5000/diagnostics"
 # Function to make API requests and handle errors
 
 
-def make_request(endpoint, method='get', data=None):
+def make_request(endpoint, method="get", data=None):
     try:
-        if method == 'post':
+        if method == "post":
             response = requests.post(endpoint, json=data)
         else:
             response = requests.get(endpoint)
@@ -45,9 +46,8 @@ def make_request(endpoint, method='get', data=None):
 
 
 # Make API requests
-prediction_data = {'file_name': str(test_data_path / 'testdata.csv')}
-response_pred = make_request(
-    prediction_endpoint, method='post', data=prediction_data)
+prediction_data = {"file_name": str(test_data_path / "testdata.csv")}
+response_pred = make_request(prediction_endpoint, method="post", data=prediction_data)
 
 scoring_response = make_request(scoring_endpoint)
 summarystats_response = make_request(summarystats_endpoint)
@@ -63,7 +63,7 @@ combined_responses = {
 
 # Write the combined responses to a file
 output_file_path = model_path / apireturns
-with open(output_file_path, 'w') as score_file:
+with open(output_file_path, "w") as score_file:
     json.dump(combined_responses, score_file)
 
 logging.info(f"API responses written to {output_file_path}")
